@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"regexp"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 )
 
 var (
+	ErrCodeServiceAccountInvalidConfig        = errors.MustNewCode("service_account_invalid_config")
 	ErrCodeServiceAccountInvalidInput         = errors.MustNewCode("service_account_invalid_input")
 	ErrCodeServiceAccountAlreadyExists        = errors.MustNewCode("service_account_already_exists")
 	ErrCodeServiceAccountNotFound             = errors.MustNewCode("service_account_not_found")
@@ -26,6 +28,10 @@ var (
 	StatusActive   = valuer.NewString("active")
 	StatusDisabled = valuer.NewString("disabled")
 	ValidStatus    = []valuer.String{StatusActive, StatusDisabled}
+)
+
+var (
+	serviceAccountEmailDomain = valuer.NewString("signozserviceaccount.io")
 )
 
 var (
@@ -56,22 +62,20 @@ type ServiceAccount struct {
 }
 
 type PostableServiceAccount struct {
-	Name  string       `json:"name" required:"true"`
-	Email valuer.Email `json:"email" required:"true"`
-	Roles []string     `json:"roles" required:"true" nullable:"false"`
+	Name  string   `json:"name" required:"true"`
+	Roles []string `json:"roles" required:"true" nullable:"false"`
 }
 
 type UpdatableServiceAccount struct {
-	Name  string       `json:"name" required:"true"`
-	Email valuer.Email `json:"email" required:"true"`
-	Roles []string     `json:"roles" required:"true" nullable:"false"`
+	Name  string   `json:"name" required:"true"`
+	Roles []string `json:"roles" required:"true" nullable:"false"`
 }
 
 type UpdatableServiceAccountStatus struct {
 	Status valuer.String `json:"status" required:"true"`
 }
 
-func NewServiceAccount(name string, email valuer.Email, roles []string, status valuer.String, orgID valuer.UUID) *ServiceAccount {
+func NewServiceAccount(name string, prefix string, roles []string, status valuer.String, orgID valuer.UUID) *ServiceAccount {
 	return &ServiceAccount{
 		Identifiable: types.Identifiable{
 			ID: valuer.GenerateUUID(),
@@ -81,7 +85,7 @@ func NewServiceAccount(name string, email valuer.Email, roles []string, status v
 			UpdatedAt: time.Now(),
 		},
 		Name:      name,
-		Email:     email,
+		Email:     valuer.MustNewEmail(fmt.Sprintf("%s@%s.%s", name, prefix, serviceAccountEmailDomain)),
 		Roles:     roles,
 		Status:    status,
 		OrgID:     orgID,
@@ -139,13 +143,12 @@ func NewStorableServiceAccount(serviceAccount *ServiceAccount) *StorableServiceA
 	}
 }
 
-func (sa *ServiceAccount) Update(name string, email valuer.Email, roles []string) error {
+func (sa *ServiceAccount) Update(name string, roles []string) error {
 	if err := sa.ErrIfDisabled(); err != nil {
 		return err
 	}
 
 	sa.Name = name
-	sa.Email = email
 	sa.Roles = roles
 	sa.UpdatedAt = time.Now()
 	return nil
@@ -283,4 +286,14 @@ func (sa *UpdatableServiceAccountStatus) UnmarshalJSON(data []byte) error {
 
 	*sa = UpdatableServiceAccountStatus(temp)
 	return nil
+}
+
+func (sa *StorableServiceAccount) ToIdentity() *authtypes.Identity {
+	return &authtypes.Identity{
+		ServiceAccountID: sa.ID,
+		Principal:        authtypes.PrincipalServiceAccount,
+		OrgID:            valuer.MustNewUUID(sa.OrgID),
+		IdenNProvider:    authtypes.IdentNProviderAPIKey,
+		Email:            valuer.MustNewEmail(sa.Email),
+	}
 }
