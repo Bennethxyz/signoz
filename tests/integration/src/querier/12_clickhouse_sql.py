@@ -27,7 +27,15 @@ def test_clickhouse_sql_valid_query(
         token,
         start,
         end,
-        [{"type": "clickhouse_sql", "spec": {"name": "A", "query": "SELECT count() AS value FROM signoz_logs.distributed_logs_v2"}}],
+        [
+            {
+                "type": "clickhouse_sql",
+                "spec": {
+                    "name": "A",
+                    "query": "SELECT count() AS value FROM signoz_logs.distributed_logs_v2",
+                },
+            }
+        ],
         request_type="scalar",
     )
     assert response.status_code == HTTPStatus.OK

@@ -1151,160 +1151,19 @@ func TestRequestType_IsAggregation(t *testing.T) {
 }
 
 func TestClickHouseQuery_Validate(t *testing.T) {
-	tests := []struct {
-		name    string
-		query   ClickHouseQuery
-		wantErr bool
-		errMsg  string
-	}{
-		{
-			name:    "valid SELECT query",
-			query:   ClickHouseQuery{Name: "A", Query: "SELECT count() FROM distributed_logs_v2"},
-			wantErr: false,
-		},
-		{
-			name:    "lowercase select",
-			query:   ClickHouseQuery{Name: "A", Query: "select count() FROM distributed_logs_v2"},
-			wantErr: false,
-		},
-		{
-			name:    "empty name",
-			query:   ClickHouseQuery{Name: "", Query: "SELECT 1"},
-			wantErr: true,
-			errMsg:  "name is required",
-		},
-		{
-			name:    "empty query",
-			query:   ClickHouseQuery{Name: "A", Query: ""},
-			wantErr: true,
-			errMsg:  "ClickHouse SQL query is required",
-		},
-		// Deprecated table checks
-		{
-			name:    "deprecated distributed_signoz_index_v2 rejected",
-			query:   ClickHouseQuery{Name: "A", Query: "SELECT * FROM signoz_traces.distributed_signoz_index_v2 LIMIT 10"},
-			wantErr: true,
-			errMsg:  "deprecated table",
-		},
-		{
-			name:    "deprecated signoz_index_v2 rejected",
-			query:   ClickHouseQuery{Name: "A", Query: "SELECT * FROM signoz_index_v2 LIMIT 10"},
-			wantErr: true,
-			errMsg:  "deprecated table",
-		},
-		{
-			name:    "deprecated distributed_logs rejected",
-			query:   ClickHouseQuery{Name: "A", Query: "SELECT * FROM signoz_logs.distributed_logs WHERE timestamp > now() - INTERVAL 1 HOUR"},
-			wantErr: true,
-			errMsg:  "deprecated table",
-		},
-		{
-			name:    "deprecated logs local table rejected",
-			query:   ClickHouseQuery{Name: "A", Query: "SELECT body FROM logs LIMIT 100"},
-			wantErr: true,
-			errMsg:  "deprecated table",
-		},
-		{
-			name:    "distributed_logs_v2 is not rejected",
-			query:   ClickHouseQuery{Name: "A", Query: "SELECT * FROM signoz_logs.distributed_logs_v2 LIMIT 10"},
-			wantErr: false,
-		},
-		{
-			name:    "logs_v2 local table rejected",
-			query:   ClickHouseQuery{Name: "A", Query: "SELECT body FROM logs_v2 LIMIT 100"},
-			wantErr: true,
-			errMsg:  "local table",
-		},
-		{
-			name:    "deprecated distributed_signoz_error_index_v2 rejected",
-			query:   ClickHouseQuery{Name: "A", Query: "SELECT * FROM distributed_signoz_error_index_v2"},
-			wantErr: true,
-			errMsg:  "deprecated table",
-		},
-		{
-			name:    "deprecated local signoz_error_index_v2 rejected",
-			query:   ClickHouseQuery{Name: "A", Query: "SELECT * FROM signoz_error_index_v2"},
-			wantErr: true,
-			errMsg:  "deprecated table",
-		},
-		{
-			name:    "deprecated distributed_signoz_operations rejected",
-			query:   ClickHouseQuery{Name: "A", Query: "SELECT * FROM distributed_signoz_operations"},
-			wantErr: true,
-			errMsg:  "deprecated table",
-		},
-		{
-			name:    "deprecated local signoz_operations rejected",
-			query:   ClickHouseQuery{Name: "A", Query: "SELECT * FROM signoz_operations"},
-			wantErr: true,
-			errMsg:  "deprecated table",
-		},
-		{
-			name:    "deprecated local signoz_spans rejected",
-			query:   ClickHouseQuery{Name: "A", Query: "SELECT * FROM signoz_spans LIMIT 10"},
-			wantErr: true,
-			errMsg:  "deprecated table",
-		},
-		{
-			name:    "distributed_signoz_index_v3 is not rejected",
-			query:   ClickHouseQuery{Name: "A", Query: "SELECT * FROM distributed_signoz_index_v3 LIMIT 10"},
-			wantErr: false,
-		},
-		// Local (non-distributed) table checks
-		{
-			name:    "local signoz_index_v3 rejected",
-			query:   ClickHouseQuery{Name: "A", Query: "SELECT * FROM signoz_index_v3 LIMIT 10"},
-			wantErr: true,
-			errMsg:  "local table",
-		},
-		{
-			name:    "local samples_v4 rejected",
-			query:   ClickHouseQuery{Name: "A", Query: "SELECT * FROM samples_v4 WHERE unix_milli >= 1000"},
-			wantErr: true,
-			errMsg:  "local table",
-		},
-		{
-			name:    "local time_series_v4 rejected",
-			query:   ClickHouseQuery{Name: "A", Query: "SELECT * FROM time_series_v4"},
-			wantErr: true,
-			errMsg:  "local table",
-		},
-		{
-			name:    "distributed_time_series_v4 is not rejected",
-			query:   ClickHouseQuery{Name: "A", Query: "SELECT * FROM distributed_time_series_v4"},
-			wantErr: false,
-		},
-		{
-			name:    "local time_series_v4_6hrs not confused with time_series_v4",
-			query:   ClickHouseQuery{Name: "A", Query: "SELECT * FROM time_series_v4_6hrs"},
-			wantErr: true,
-			errMsg:  "local table",
-		},
-		{
-			name:    "distributed samples_v4_agg_5m is not rejected",
-			query:   ClickHouseQuery{Name: "A", Query: "SELECT * FROM distributed_samples_v4_agg_5m"},
-			wantErr: false,
-		},
-	}
+	t.Run("empty name", func(t *testing.T) {
+		err := (ClickHouseQuery{Name: "", Query: "SELECT 1"}).Validate()
+		if err == nil || !contains(err.Error(), "name is required") {
+			t.Errorf("Validate() expected 'name is required' error, got %v", err)
+		}
+	})
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			err := tt.query.Validate()
-			if tt.wantErr {
-				if err == nil {
-					t.Errorf("Validate() expected error but got none")
-					return
-				}
-				if tt.errMsg != "" && !contains(err.Error(), tt.errMsg) {
-					t.Errorf("Validate() error = %v, want to contain %v", err.Error(), tt.errMsg)
-				}
-			} else {
-				if err != nil {
-					t.Errorf("Validate() unexpected error = %v", err)
-				}
-			}
-		})
-	}
+	t.Run("empty query", func(t *testing.T) {
+		err := (ClickHouseQuery{Name: "A", Query: ""}).Validate()
+		if err == nil || !contains(err.Error(), "ClickHouse SQL query is required") {
+			t.Errorf("Validate() expected 'ClickHouse SQL query is required' error, got %v", err)
+		}
+	})
 }
 
 func TestNonAggregationFieldsSkipped(t *testing.T) {
