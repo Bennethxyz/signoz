@@ -113,7 +113,7 @@ func (ah *APIHandler) getOrCreateCloudIntegrationFactorAPIKey(ctx context.Contex
 	string, *basemodel.ApiError,
 ) {
 	integrationPATName := fmt.Sprintf("%s integration", cloudProvider)
-	serviceAccount, apiErr := ah.getOrCreateCloudIntegrationServiceAccount(ctx, orgID, cloudProvider)
+	serviceAccount, apiErr := ah.getOrCreateCloudIntegrationServiceAccount(ctx, orgID)
 	if apiErr != nil {
 		return "", apiErr
 	}
@@ -134,10 +134,8 @@ func (ah *APIHandler) getOrCreateCloudIntegrationFactorAPIKey(ctx context.Contex
 	return factorAPIKey.Key, nil
 }
 
-func (ah *APIHandler) getOrCreateCloudIntegrationServiceAccount(
-	ctx context.Context, orgId valuer.UUID, cloudProvider string,
-) (*serviceaccounttypes.ServiceAccount, *basemodel.ApiError) {
-	cloudIntegrationServiceAccount := serviceaccounttypes.NewServiceAccount("signoz", "", []string{authtypes.SigNozAdminRoleName}, serviceaccounttypes.StatusActive, orgId)
+func (ah *APIHandler) getOrCreateCloudIntegrationServiceAccount(ctx context.Context, orgId valuer.UUID) (*serviceaccounttypes.ServiceAccount, *basemodel.ApiError) {
+	cloudIntegrationServiceAccount := serviceaccounttypes.NewServiceAccount("signoz", "integration", []string{authtypes.SigNozAdminRoleName}, serviceaccounttypes.StatusActive, orgId)
 	cloudIntegrationServiceAccount, err := ah.Signoz.Modules.ServiceAccount.GetOrCreate(ctx, cloudIntegrationServiceAccount)
 	if err != nil {
 		return nil, basemodel.InternalError(fmt.Errorf("couldn't create cloud integration service account: %w", err))
