@@ -20,8 +20,18 @@ export const checkVersionState = (
 	currentVersion: string,
 	latestVersion: string,
 ): boolean => {
-	const versionCore = currentVersion?.split('-')[0];
-	return versionCore === latestVersion;
+	// Strip 'v' prefix if present to handle cases like "v0.76.2" vs "0.76.2"
+	const normalizeVersion = (version: string): string => {
+		if (version.startsWith('v') || version.startsWith('V')) {
+			return version.slice(1);
+		}
+		return version;
+	};
+
+	const normalizedCurrent = normalizeVersion(currentVersion?.split('-')[0] || '');
+	const normalizedLatest = normalizeVersion(latestVersion);
+
+	return normalizedCurrent === normalizedLatest;
 };
 
 // list of forbidden tags to remove in dompurify
