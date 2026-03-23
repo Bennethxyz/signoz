@@ -664,6 +664,7 @@ func TestValidateQueryEnvelope(t *testing.T) {
 			requestType: RequestTypeTimeSeries,
 			wantErr:     false,
 		},
+		
 		{
 			name: "formula with empty expression should fail",
 			envelope: QueryEnvelope{
