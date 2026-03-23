@@ -155,7 +155,8 @@ func (handler *handler) LockUnlock(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = handler.module.LockUnlock(ctx, orgID, dashboardID, claims.Email, claims.Role, *req.Locked)
+	// TODO[@vikrantgupta25]: fix this
+	err = handler.module.LockUnlock(ctx, orgID, dashboardID, claims.Email, types.RoleAdmin, *req.Locked)
 	if err != nil {
 		render.Error(rw, err)
 		return

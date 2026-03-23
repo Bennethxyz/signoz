@@ -1848,8 +1848,6 @@ components:
       type: object
     ServiceaccounttypesPostableServiceAccount:
       properties:
-        email:
-          type: string
         name:
           type: string
         roles:
@@ -1858,15 +1856,11 @@ components:
           type: array
       required:
       - name
-      - email
       - roles
       type: object
     ServiceaccounttypesServiceAccount:
       properties:
         createdAt:
-          format: date-time
-          type: string
-        deletedAt:
           format: date-time
           type: string
         email:
@@ -1893,7 +1887,6 @@ components:
       - roles
       - status
       - orgId
-      - deletedAt
       type: object
     ServiceaccounttypesUpdatableFactorAPIKey:
       properties:
@@ -1908,8 +1901,6 @@ components:
       type: object
     ServiceaccounttypesUpdatableServiceAccount:
       properties:
-        email:
-          type: string
         name:
           type: string
         roles:
@@ -1918,7 +1909,6 @@ components:
           type: array
       required:
       - name
-      - email
       - roles
       type: object
     ServiceaccounttypesUpdatableServiceAccountStatus:
